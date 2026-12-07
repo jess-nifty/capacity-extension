@@ -150,7 +150,7 @@ const NO_STATUS = '(No status)';
 // The query string carries that page's own status filters, so the link lands on the
 // same view rather than an unfiltered one. /edit is deliberately left off so the
 // link opens the page normally instead of in the editor.
-const CAPACITY_PAGE_URL = 'https://airtable.com/appE8STdMZa2kq9eb/pagTD4p2yXFwccD9T'
+const CAPACITY_PAGE_URL = 'https://airtable.com/appE8STdMZa2kq9eb/pagR9sUeJ3hsXKlWj'
   + '?csiYu=b%3AWzAsWyJGZHhuOSIsNixbInNlbHM2TlNPRXRPY3VkRzVSIiwic2VsRzVFc1FnTkM4SzUzMkIiXSwiV2ZzSkUiXV0'
   + '&9EabC=b%3AWzAsWyJGZHhuOSIsNixbInNlbHk4MHJmYUxDUmdEbTZWIiwic2VsdVNnY3d3Z2NNSXN3NTIiLCJzZWw1NkVjbFdxWktJcUlTWiIsInNlbFhNMk1lZDZaMElyU2t3Iiwic2VsRzVFc1FnTkM4SzUzMkIiLCJzZWxzNk5TT0V0T2N1ZEc1UiJdLCJLUkpWViJdXQ';
 
