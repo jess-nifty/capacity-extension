@@ -1885,33 +1885,23 @@ function Dashboard({coeTable, allocTable, progTable, holidays, peopleByTeam, peo
   const tot = {sub:0,acc:0,crit:0}; buList.forEach(b=>{tot.sub+=buAgg[b].sub;tot.acc+=buAgg[b].acc;tot.crit+=buAgg[b].crit;});
 
   const shown = listed.filter(t=>selTeams.has(t.n));
-  // Counted from Programs as well as allocations: the overwhelming majority of live
-  // programs have no Program CoE Allocation rows yet, so an allocation-only count
-  // reported a handful instead of the real figure. Only counted statuses are included,
-  // matching the hours. The Teams filter deliberately does not
-  // apply — a program spans several CoEs, so there is no one team it belongs to.
+  // Programs with counted hours scheduled in the selection, placed by the
+  // allocations' work dates exactly as the hours are. The Programs Quarter tag is
+  // not used: it records the planning round a program was submitted in, not when
+  // the work happens, and one tag cannot describe work that spans quarters
+  // (everything in the Q4 2026 round left Q1 2027 showing hours but 0 programs).
+  // A program with no allocated hours has no capacity to show, so it is not
+  // counted; work missing a date appears in the Missing work dates list instead.
+  // Only counted statuses are included, matching the hours. The Teams filter
+  // deliberately does not apply — a program spans several CoEs.
   const progInView = useMemo(()=>{
-    // Programs with counted hours scheduled in the selection, the same way the
-    // hours are placed. Months rely on this alone: a Quarter tag cannot say which
-    // month a program falls in.
     const ids = new Set();
     rows.forEach(x=>{
       if(x.isDropped || x.test) return;
       if((hoursInSel(x) || 0) > 0) ids.add(x.pid || x.pname);
     });
-    if(period==='month') return ids.size;
-    // Quarters add the programs tagged to the selected quarter, which covers the
-    // many with no allocations yet. Tags alone missed work that runs past its
-    // tagged quarter: programs tagged Q4 2026 with work in January left Q1 2027
-    // showing hours but 0 programs.
-    progMap.forEach((pm, id)=>{
-      if(pm.test) return;
-      if(stDropped(pm.st)) return;
-      if(!passes(isUnplanned(pm.ty), pm.tradeoff, pm.name)) return;
-      if(inQ(qKey(pm.q, pm.y))) ids.add(id);
-    });
     return ids.size;
-  },[progMap, selQ, hasStatusField, selTy, selTo, progF, typeOn, toOn, progOn, stF, statusOptions, period, rows, rowDays, selBounds]);
+  },[rows, rowDays, selBounds, selQ, hasDates]);
   // Net of holidays and of part-weeks at the period edges, like the cards. A flat
   // 13 x weekly hours quietly disagreed with every figure underneath it. The base's
   // own 70% field sets the ratio, rather than assuming it is exactly 0.70.
