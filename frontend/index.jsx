@@ -1885,23 +1885,32 @@ function Dashboard({coeTable, allocTable, progTable, holidays, peopleByTeam, peo
   const tot = {sub:0,acc:0,crit:0}; buList.forEach(b=>{tot.sub+=buAgg[b].sub;tot.acc+=buAgg[b].acc;tot.crit+=buAgg[b].crit;});
 
   const shown = listed.filter(t=>selTeams.has(t.n));
-  // Programs with counted hours scheduled in the selection, placed by the
-  // allocations' work dates exactly as the hours are. The Programs Quarter tag is
-  // not used: it records the planning round a program was submitted in, not when
-  // the work happens, and one tag cannot describe work that spans quarters
-  // (everything in the Q4 2026 round left Q1 2027 showing hours but 0 programs).
-  // A program with no allocated hours has no capacity to show, so it is not
-  // counted; work missing a date appears in the Missing work dates list instead.
+  // Each program is counted once, in the period its work starts: the earliest
+  // Est. Work Start across its team allocations. The Programs Quarter tag is not
+  // used: it records the planning round a program was submitted in, not when the
+  // work happens (nearly everything carries Q4 2026, which left Q1 2027 at 0).
+  // A program that started in Q4 and runs into January counts in Q4 only; its
+  // January hours still show in Q1's capacity, which is placed by date.
+  // Allocations with no hours or no dates don't set a start — undated work is in
+  // the Missing work dates list. Without dates exposed, the tag is all there is.
   // Only counted statuses are included, matching the hours. The Teams filter
   // deliberately does not apply — a program spans several CoEs.
   const progInView = useMemo(()=>{
-    const ids = new Set();
+    if(!hasDates){
+      const ids = new Set();
+      rows.forEach(x=>{ if(!x.isDropped && !x.test && inQ(x.qk)) ids.add(x.pid || x.pname); });
+      return ids.size;
+    }
+    const start = new Map();                       // program → earliest work start
     rows.forEach(x=>{
-      if(x.isDropped || x.test) return;
-      if((hoursInSel(x) || 0) > 0) ids.add(x.pid || x.pname);
+      if(x.isDropped || x.test || !(x.sub > 0) || !rowDays.has(x.id)) return;
+      const k = x.pid || x.pname;
+      if(!start.has(k) || x.s < start.get(k)) start.set(k, x.s);
     });
-    return ids.size;
-  },[rows, rowDays, selBounds, selQ, hasDates]);
+    let n = 0;
+    start.forEach(s=>{ if(inQ(periodKey(s, period))) n++; });
+    return n;
+  },[rows, rowDays, selQ, period, hasDates]);
   // Net of holidays and of part-weeks at the period edges, like the cards. A flat
   // 13 x weekly hours quietly disagreed with every figure underneath it. The base's
   // own 70% field sets the ratio, rather than assuming it is exactly 0.70.
@@ -1981,7 +1990,7 @@ function Dashboard({coeTable, allocTable, progTable, holidays, peopleByTeam, peo
       </div>
 
       <div className="kpis">
-        <div className="kpi"><div className="n">{progInView}</div><div className="l">Programs counted</div></div>
+        <div className="kpi"><div className="n">{progInView}</div><div className="l">Programs starting</div></div>
         <div className="kpi"><div className="n">{fmt(totCap)} <small>hrs</small></div><div className="l">Usable capacity, selected quarter(s)</div></div>
         <div className="kpi"><div className="n">{fmt(totSub)} <small>hrs</small></div><div className="l">Hours counted (selected)</div></div>
       </div>
