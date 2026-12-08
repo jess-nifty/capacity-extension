@@ -1885,30 +1885,32 @@ function Dashboard({coeTable, allocTable, progTable, holidays, peopleByTeam, peo
   const tot = {sub:0,acc:0,crit:0}; buList.forEach(b=>{tot.sub+=buAgg[b].sub;tot.acc+=buAgg[b].acc;tot.crit+=buAgg[b].crit;});
 
   const shown = listed.filter(t=>selTeams.has(t.n));
-  // Counted from Programs, not from allocations: the overwhelming majority of live
-  // programs have no Program CoE Allocation rows yet, so an allocation-derived count
+  // Counted from Programs as well as allocations: the overwhelming majority of live
+  // programs have no Program CoE Allocation rows yet, so an allocation-only count
   // reported a handful instead of the real figure. Only counted statuses are included,
   // matching the hours. The Teams filter deliberately does not
   // apply — a program spans several CoEs, so there is no one team it belongs to.
   const progInView = useMemo(()=>{
-    // Months: a program's Quarter tag cannot say which month it falls in, so count
-    // the programs with counted hours scheduled in the selected months instead.
-    if(period==='month'){
-      const ids = new Set();
-      rows.forEach(x=>{
-        if(x.isDropped || x.test) return;
-        if((hoursInSel(x) || 0) > 0) ids.add(x.pid || x.pname);
-      });
-      return ids.size;
-    }
-    let n = 0;
-    progMap.forEach(pm=>{
+    // Programs with counted hours scheduled in the selection, the same way the
+    // hours are placed. Months rely on this alone: a Quarter tag cannot say which
+    // month a program falls in.
+    const ids = new Set();
+    rows.forEach(x=>{
+      if(x.isDropped || x.test) return;
+      if((hoursInSel(x) || 0) > 0) ids.add(x.pid || x.pname);
+    });
+    if(period==='month') return ids.size;
+    // Quarters add the programs tagged to the selected quarter, which covers the
+    // many with no allocations yet. Tags alone missed work that runs past its
+    // tagged quarter: programs tagged Q4 2026 with work in January left Q1 2027
+    // showing hours but 0 programs.
+    progMap.forEach((pm, id)=>{
       if(pm.test) return;
       if(stDropped(pm.st)) return;
       if(!passes(isUnplanned(pm.ty), pm.tradeoff, pm.name)) return;
-      if(inQ(qKey(pm.q, pm.y))) n++;
+      if(inQ(qKey(pm.q, pm.y))) ids.add(id);
     });
-    return n;
+    return ids.size;
   },[progMap, selQ, hasStatusField, selTy, selTo, progF, typeOn, toOn, progOn, stF, statusOptions, period, rows, rowDays, selBounds]);
   // Net of holidays and of part-weeks at the period edges, like the cards. A flat
   // 13 x weekly hours quietly disagreed with every figure underneath it. The base's
